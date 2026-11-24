@@ -1,4 +1,4 @@
-import mongoose, {Schema, Types, Document} from "mongoose";
+import {Schema, Types, Document, model} from "mongoose";
 
 interface IExpense extends Document {
     _id: Types.ObjectId,
@@ -29,4 +29,4 @@ const expenseSchema = new Schema<IExpense>({
     }
 },{timestamps: true})
 
-export const Expense = mongoose.model<IExpense>('Expense', expenseSchema)
+export const Expense = model<IExpense>('Expense', expenseSchema)

@@ -1,4 +1,4 @@
-import mongoose, {Schema, Document, Types} from "mongoose";
+import {Schema, Document, Types, model} from "mongoose";
 
 export interface IUser extends Document {
     _id: Types.ObjectId,
@@ -25,4 +25,4 @@ const userSchema: Schema<IUser> = new Schema({
     ]
 })
 
-export const User = mongoose.model<IUser>('User', userSchema)
+export const UserModel = model<IUser>('User', userSchema)
