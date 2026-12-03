@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import jwt, { JsonWebTokenError, JwtPayload } from "jsonwebtoken";
 import { env } from "../shared/env";
-import { AppError } from "../Utils/error";
+import { AppError } from "../shared/error";
 import { MongoUserRepository } from "../adapters/repositories/mongodb/user.repository";
-
 
 export interface AuthPayload extends JwtPayload {
   id: string;
@@ -27,28 +26,26 @@ export const isAuth = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    console.log(req.cookies);
-    
-    const cookies: Record<string, unknown> = req.cookies
-    const token = cookies.token
-    
-   if (typeof token !== "string") {
-     throw new AppError("Token not provided", 401);
-   }
+    const cookies: Record<string, unknown> = req.cookies;
+    const token = cookies.token;
 
-   const verifyToken = jwt.verify(token, env.SECRET)
+    if (typeof token !== "string") {
+      throw new AppError("Token not provided", 401);
+    }
 
-     if (!isAuthPayload(verifyToken)) {
-       throw new AppError("Unauthorized user", 403);
-     }
+    const verifyToken = jwt.verify(token, env.SECRET);
 
-     const userRepository = new MongoUserRepository(env.MONGO_URI)
+    if (!isAuthPayload(verifyToken)) {
+      throw new AppError("Unauthorized user", 403);
+    }
 
-     const user = await userRepository.getAuthPayload(verifyToken.id);
-     
-     if (!user) throw new AppError("Invalid Token", 401);
+    const userRepository = new MongoUserRepository(env.MONGO_URI);
 
-     req.user = user;
+    const user = await userRepository.getAuthPayload(verifyToken.id);
+
+    if (!user) throw new AppError("Invalid Token", 401);
+
+    req.user = user;
     next();
   } catch (error) {
     if (error instanceof AppError) return next(error);

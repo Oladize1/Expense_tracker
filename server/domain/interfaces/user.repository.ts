@@ -1,18 +1,9 @@
+import { Expense } from "./expenses.repository";
 export type User = {
   id: string;
   email: string;
   password: string;
   expenses?: Expense[];
-};
-
-export type Expense = {
-  id: string;
-  title: string;
-  amount: number;
-  category: string;
-  user: string;
-  createdAt: Date;
-  updatedAt: Date;
 };
 
 export interface UserRepository {

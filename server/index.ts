@@ -6,8 +6,8 @@ import { env } from "./shared/env";
 import { errorHandler } from "./middleware/errorHandler";
 import { DbProviderFactory, ProviderType } from "./factories/db.factory";
 
-//import { expenseRouter } from "./Routes/expense.route";
 import { userRouter } from "./module/user/user.route";
+import { expenseRouter } from "./module/expense/expense.route";
 
 const app = express();
 const PORT = env.PORT;
@@ -23,7 +23,8 @@ app.use(
 );
 
 app.use("/api/auth", userRouter);
-//app.use("/api/expense", expenseRouter);
+app.use("/api/expenses", expenseRouter)
+
 
 app.get("/test", (_req: Request, res: Response) => {
   res.send("<h1>hello world tested</h1>");

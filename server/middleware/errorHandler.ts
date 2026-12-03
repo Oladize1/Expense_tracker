@@ -1,5 +1,5 @@
-import { Request, Response, NextFunction} from "express";
-import { AppError } from "../Utils/error";
+import { Request, Response, NextFunction } from "express";
+import { AppError } from "../shared/error";
 
 export const errorHandler = (
   err: unknown,
@@ -9,8 +9,8 @@ export const errorHandler = (
 ) => {
   if (err instanceof AppError) {
     res.status(err.statusCode).json({ message: err.message });
-    return
+    return;
   }
   res.status(500).json({ message: "Ïnternal Server Error" });
-  return
+  return;
 };
