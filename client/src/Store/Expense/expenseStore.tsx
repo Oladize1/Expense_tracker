@@ -1,60 +1,140 @@
-import {create} from 'zustand'
-import { toast } from 'react-toast'
-import { axiosInstance } from '../axiosInstance'
+import { create } from "zustand";
+import { isAxiosError } from "axios";
+import { toast } from "react-toast";
+import { axiosInstance } from "../axiosInstance";
+import { useAuthStore } from "../auth/authStore";
 
-type ExpenseItem = {
-    _id: string
-    title: string
-    amount: number
-    category: string
-    createdAt: string
-    updatedAt: string
-  }
-  
+export type ExpenseItem = {
+  id: string;
+  title: string;
+  amount: number;
+  category: string;
+  user?: string;
+  createdAt: string;
+  updatedAt: string;
+};
 
-interface Expense {
-    isLoading: boolean,
-    error:string | null,
-    authUser: string | null,
-    selectedExpense: string| null,
-    expenses: ExpenseItem[]
-    getAllExpenses: () => Promise<void>,
-    createExpense: ({title, amount, category}: Omit<ExpenseItem, "_id" | "createdAt"| "updatedAt">) => Promise<void>
+export type ExpensePayload = {
+  title: string;
+  amount: number;
+  category: string;
+};
+
+interface ApiErrorResponse {
+  message?: string;
 }
 
-
-export const useExpenseStore = create<Expense>((set) => ({
-    isLoading: false,
-    error: null,
-    authUser: localStorage.getItem('authUser') || null,
-    selectedExpense: null,
-    expenses: [],
-    getAllExpenses: async()=>{
-        set({isLoading: true, error: null})
-        try {
-            const allExpense = await axiosInstance.get('/expense')
-            console.log(allExpense.data)
-            set({isLoading: false, error: null, expenses: allExpense.data})
-        } catch (error: any) {
-            console.log(error.data)
-            set({isLoading: false, error: error.response?.data?.message, authUser: null})
-            toast.error(error.response?.data?.message)
-        }
-    },
-    createExpense: async({title, amount, category}) => {
-        set({isLoading: true, error: null})
-        try {
-            const newExpense = await axiosInstance.post('/expense', {title, amount, category})
-            set((state) => ({
-                isLoading: false,
-                error: null,
-                expenses: [...state.expenses, newExpense.data]
-            }))
-            toast.success('Expense created Successfully')
-        } catch (error: any) {
-            console.log(error.data)
-            set({isLoading: false, error: error.response?.data?.message, authUser: null})
-            toast.error(error.response?.data?.message)
-        }
+function handleApiError(error: unknown, fallback: string): string {
+  if (isAxiosError<ApiErrorResponse>(error)) {
+    const status = error.response?.status;
+    if (status === 401 || status === 403) {
+      useAuthStore.getState().clearSession();
     }
-}))
+    return error.response?.data?.message || fallback;
+  }
+  return fallback;
+}
+
+interface ExpenseState {
+  isLoading: boolean;
+  isSubmitting: boolean;
+  error: string | null;
+  expenses: ExpenseItem[];
+  getAllExpenses: () => Promise<void>;
+  createExpense: (payload: ExpensePayload) => Promise<boolean>;
+  editExpense: (id: string, payload: ExpensePayload) => Promise<boolean>;
+  deleteExpense: (id: string) => Promise<boolean>;
+  resetExpenses: () => void;
+}
+
+export const useExpenseStore = create<ExpenseState>((set) => ({
+  isLoading: false,
+  isSubmitting: false,
+  error: null,
+  expenses: [],
+
+  getAllExpenses: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await axiosInstance.get<{
+        message: string;
+        expenses: ExpenseItem[];
+      }>("/expenses");
+      const items = Array.isArray(response.data?.expenses)
+        ? response.data.expenses
+        : [];
+      set({ isLoading: false, error: null, expenses: items });
+    } catch (error) {
+      const message = handleApiError(error, "Failed to load expenses");
+      set({ isLoading: false, error: message });
+      toast.error(message);
+    }
+  },
+
+  createExpense: async (payload) => {
+    set({ isSubmitting: true, error: null });
+    try {
+      const response = await axiosInstance.post<{
+        message: string;
+        expense: ExpenseItem;
+      }>("/expenses/create", payload);
+      const created = response.data.expense;
+      set((state) => ({
+        isSubmitting: false,
+        error: null,
+        expenses: [created, ...state.expenses],
+      }));
+      toast.success("Expense logged successfully");
+      return true;
+    } catch (error) {
+      const message = handleApiError(error, "Failed to create expense");
+      set({ isSubmitting: false, error: message });
+      toast.error(message);
+      return false;
+    }
+  },
+
+  editExpense: async (id, payload) => {
+    set({ isSubmitting: true, error: null });
+    try {
+      const response = await axiosInstance.patch<{
+        message: string;
+        expense: ExpenseItem;
+      }>(`/expenses/edit/${id}`, payload);
+      const updated = response.data.expense;
+      set((state) => ({
+        isSubmitting: false,
+        error: null,
+        expenses: state.expenses.map((item) => (item.id === id ? updated : item)),
+      }));
+      toast.success("Expense updated successfully");
+      return true;
+    } catch (error) {
+      const message = handleApiError(error, "Failed to update expense");
+      set({ isSubmitting: false, error: message });
+      toast.error(message);
+      return false;
+    }
+  },
+
+  deleteExpense: async (id) => {
+    set({ error: null });
+    try {
+      await axiosInstance.delete(`/expenses/delete/${id}`);
+      set((state) => ({
+        expenses: state.expenses.filter((item) => item.id !== id),
+      }));
+      toast.success("Expense deleted");
+      return true;
+    } catch (error) {
+      const message = handleApiError(error, "Failed to delete expense");
+      set({ error: message });
+      toast.error(message);
+      return false;
+    }
+  },
+
+  resetExpenses: () => {
+    set({ expenses: [], error: null, isLoading: false, isSubmitting: false });
+  },
+}));
