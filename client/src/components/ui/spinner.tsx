@@ -1,9 +1,7 @@
-
 export const Spinner = () => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/30">
-        <div className="h-8 w-8 border-4 border-grey-200 border-t-purple-600 animate-spin rounded-full"></div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-surface/80 backdrop-blur-xs">
+      <div className="h-9 w-9 animate-spin rounded-full border-4 border-light-surface-container-highest border-t-light-primary" />
     </div>
-  )
-}
-
+  );
+};

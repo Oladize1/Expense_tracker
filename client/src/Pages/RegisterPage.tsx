@@ -1,21 +1,23 @@
-import { useEffect } from 'react'
-import { AuthForm } from '@/components/Auth-form'
-import { useNavigate } from 'react-router-dom'
-import { useAuthStore } from '@/Store/auth/authStore'
-export default function Page() {
-  const {authUser} = useAuthStore()
-  const navigate = useNavigate()
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthForm } from "@/components/Auth-form";
+import { useAuthStore } from "@/Store/auth/authStore";
+
+export default function RegisterPage() {
+  const { authUser } = useAuthStore();
+  const navigate = useNavigate();
+
   useEffect(() => {
     if (authUser) {
-      navigate('/')
-      return 
+      navigate("/");
     }
-  },[authUser, navigate])
-    return (
-      <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-        <div className="w-full max-w-sm">
-          <AuthForm type="signup" />
-        </div>
+  }, [authUser, navigate]);
+
+  return (
+    <div className="flex min-h-dvh w-full items-center justify-center overflow-x-hidden bg-light-surface p-gutter-md sm:p-page-margin">
+      <div className="w-full max-w-md">
+        <AuthForm type="signup" />
       </div>
-    )
-  }
+    </div>
+  );
+}

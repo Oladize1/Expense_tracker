@@ -1,43 +1,55 @@
-import express, {Request, Response} from 'express'
-import dotenv from 'dotenv'
-import cors from 'cors'
-const app = express()
-dotenv.config()
-const PORT = 4000
+import express, { Request, Response } from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import morgan from "morgan";
 
-import { connectDB } from './Utils/connectDB'
-import { authRouter } from './Routes/auth.route'
-import { expenseRouter } from './Routes/expense.route'
+import { env } from "./shared/env";
+import { errorHandler } from "./middleware/errorHandler";
+import { DbProviderFactory, ProviderType } from "./factories/db.factory";
 
-app.use(express.json())
-app.use(express.urlencoded({ extended: true }))
-app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true
-}))
+import { userRouter } from "./module/user/user.route";
+import { expenseRouter } from "./module/expense/expense.route";
 
-app.use('/api/auth', authRouter)
-app.use('/api/expense', expenseRouter)
+const app = express();
+const PORT = env.PORT;
 
-app.get(("/test"), (_req: Request, res: Response) => {
-    res.send("<h1>hello world tested</h1>")
-})
+app.use(express.json());
+app.use(cookieParser());
+app.use(morgan("dev"));
 
-const connectDataBase = async (uri:string) => {
-    try {
-        await connectDB(uri)
-        app.listen(PORT, () => {
-            console.log(`Server listen on PORT ${PORT}`);
-        })
-    } catch (error) {
-        console.log(error);
-        throw new Error("error starting app");
-    }
-}
+app.use(
+  cors({
+    origin: env.CLIENT_URL,
+    credentials: true,
+  }),
+);
 
+app.use("/api/auth", userRouter);
+app.use("/api/expenses", expenseRouter);
 
-const mongoUri = process.env.MONGO_URI;
-if (!mongoUri) {
-    throw new Error("MONGO_URI environment variable is not defined");
-}
-connectDataBase(mongoUri)
+app.get("/test", (_req: Request, res: Response) => {
+  res.send("<h1>hello world tested</h1>");
+  return;
+});
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({ message: "Invalid Endpoint" });
+});
+
+app.use(errorHandler);
+
+const connectDataBase = async () => {
+  try {
+    const dbProvider = DbProviderFactory.getDbProvider(
+      env.DB_PROVIDER as ProviderType,
+    );
+    await dbProvider.connect();
+    app.listen(PORT, () => {
+      console.log(`Server listen on PORT ${PORT}`);
+    });
+  } catch {
+    throw new Error("error starting app");
+  }
+};
+
+void connectDataBase();
