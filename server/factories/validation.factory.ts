@@ -49,4 +49,45 @@ export class ExpenseValidationFactory {
     }
     return null;
   }
+
+  static validatePartial(data: {
+    title?: string;
+    amount?: number;
+    category?: string;
+  }): string | null {
+    const hasTitle = data.title !== undefined;
+    const hasAmount = data.amount !== undefined;
+    const hasCategory = data.category !== undefined;
+
+    if (!hasTitle && !hasAmount && !hasCategory) {
+      return "At least one field must be provided for update";
+    }
+
+    if (hasTitle) {
+      if (typeof data.title !== "string" || data.title.trim().length < 3) {
+        return "title field must be greater than or equal to 3 characters";
+      }
+    }
+
+    if (hasAmount) {
+      if (
+        typeof data.amount !== "number" ||
+        !Number.isFinite(data.amount) ||
+        data.amount <= 0
+      ) {
+        return "invalid amount, amount must be a number greater than 0";
+      }
+    }
+
+    if (hasCategory) {
+      if (
+        typeof data.category !== "string" ||
+        data.category.trim().length < 3
+      ) {
+        return "category field must be greater than or equal to 3 characters";
+      }
+    }
+
+    return null;
+  }
 }
