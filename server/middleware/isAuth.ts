@@ -4,6 +4,8 @@ import { env } from "../shared/env";
 import { AppError } from "../shared/error";
 import { MongoUserRepository } from "../adapters/repositories/mongodb/user.repository";
 
+const userRepository = new MongoUserRepository(env.MONGO_URI);
+
 export interface AuthPayload extends JwtPayload {
   id: string;
   email: string;
@@ -26,8 +28,8 @@ export const isAuth = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const cookies: Record<string, unknown> = req.cookies;
-    const token = cookies.token;
+    const cookies = req.cookies as Record<string, unknown> | undefined;
+    const token = cookies?.token;
 
     if (typeof token !== "string") {
       throw new AppError("Token not provided", 401);
@@ -38,8 +40,6 @@ export const isAuth = async (
     if (!isAuthPayload(verifyToken)) {
       throw new AppError("Unauthorized user", 403);
     }
-
-    const userRepository = new MongoUserRepository(env.MONGO_URI);
 
     const user = await userRepository.getAuthPayload(verifyToken.id);
 

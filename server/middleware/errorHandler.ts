@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import mongoose from "mongoose";
 import { AppError } from "../shared/error";
 
 export const errorHandler = (
@@ -11,6 +12,13 @@ export const errorHandler = (
     res.status(err.statusCode).json({ message: err.message });
     return;
   }
-  res.status(500).json({ message: "Ïnternal Server Error" });
+  if (
+    err instanceof mongoose.Error.CastError ||
+    err instanceof mongoose.Error.ValidationError
+  ) {
+    res.status(400).json({ message: err.message });
+    return;
+  }
+  res.status(500).json({ message: "Internal Server Error" });
   return;
 };

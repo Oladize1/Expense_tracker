@@ -57,7 +57,7 @@ export class MongoUserRepository implements UserRepository {
   async checkAuth(userId: string): Promise<User | null> {
     const user = await UserModel.findById(userId);
     if (!user) return null;
-    return { id: user.id, email: user.email, password: user.password };
+    return { id: user._id.toString(), email: user.email, password: user.password };
   }
 
   async getAuthPayload(

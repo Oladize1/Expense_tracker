@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import {
   Expense,
   ExpenseRepository,
@@ -6,7 +7,9 @@ import { ExpenseModel } from "./expenses.model";
 
 export class MongoExpenseRepository implements ExpenseRepository {
   async getAllExpenses(userId: string): Promise<Expense[] | null> {
-    const expenses = await ExpenseModel.find({ user: userId });
+    const expenses = await ExpenseModel.find({ user: userId }).sort({
+      createdAt: -1,
+    });
     if (!expenses) {
       return null;
     }
@@ -23,17 +26,20 @@ export class MongoExpenseRepository implements ExpenseRepository {
     );
     return result;
   }
+
   async createExpenses(
     userId: string,
     title: string,
     amount: number,
     category: string,
   ): Promise<Expense | null> {
-    const expense = new ExpenseModel({ title, amount, category, user: userId });
+    const expense = new ExpenseModel({
+      title: title.trim(),
+      amount,
+      category: category.trim(),
+      user: userId,
+    });
     await expense.save();
-    if (!expense) {
-      return null;
-    }
     return {
       id: expense._id.toString(),
       title: expense.title,
@@ -44,6 +50,7 @@ export class MongoExpenseRepository implements ExpenseRepository {
       updatedAt: expense.updatedAt,
     };
   }
+
   async editExpenses(
     id: string,
     expenseId: string,
@@ -51,19 +58,22 @@ export class MongoExpenseRepository implements ExpenseRepository {
     amount?: number,
     category?: string,
   ): Promise<Expense | null> {
-    const newExpense: Partial<Expense> = {}
-    if (title) newExpense.title = title
-    if (amount) newExpense.amount = amount
-    if (category) newExpense.category = category
-    const expense = await ExpenseModel.findByIdAndUpdate(
-      expenseId,
+    if (!isValidObjectId(expenseId)) {
+      return null;
+    }
+
+    const newExpense: Partial<Pick<Expense, "title" | "amount" | "category">> =
+      {};
+    if (title !== undefined) newExpense.title = title.trim();
+    if (amount !== undefined) newExpense.amount = amount;
+    if (category !== undefined) newExpense.category = category.trim();
+
+    const expense = await ExpenseModel.findOneAndUpdate(
+      { _id: expenseId, user: id },
       newExpense,
       { new: true },
     );
     if (!expense) {
-      return null;
-    }
-    if (expense.user.toString() !== id) {
       return null;
     }
     return {
@@ -76,15 +86,19 @@ export class MongoExpenseRepository implements ExpenseRepository {
       updatedAt: expense.updatedAt,
     };
   }
+
   async deleteExpenses(id: string, expenseId: string): Promise<Expense | null> {
-    const expense = await ExpenseModel.findById(expenseId);
+    if (!isValidObjectId(expenseId)) {
+      return null;
+    }
+
+    const expense = await ExpenseModel.findOneAndDelete({
+      _id: expenseId,
+      user: id,
+    });
     if (!expense) {
       return null;
     }
-    if (expense.user.toString() !== id) {
-      return null;
-    }
-    await ExpenseModel.findByIdAndDelete(expenseId);
     return {
       id: expense._id.toString(),
       title: expense.title,
